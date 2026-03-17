@@ -1,0 +1,29 @@
+# Core
+streamlit>=1.32.0
+python-dotenv>=1.0.1
+pydantic>=2.7.0
+
+# Image Processing & OCR
+opencv-python-headless>=4.9.0
+easyocr>=1.7.1
+pytesseract>=0.3.10
+Pillow>=10.3.0
+
+# RAG & Embeddings
+langchain>=0.1.16
+langchain-community>=0.0.33
+langchain-core>=0.1.44
+langchain-google-genai>=1.0.1
+langchain-huggingface>=0.0.3
+faiss-cpu>=1.8.0
+sentence-transformers>=2.7.0
+
+# Document Parsing
+PyPDF2>=3.0.1
+pdfplumber>=0.11.0
+
+# Utilities
+numpy>=1.26.4
+pandas>=2.2.2
+requests>=2.31.0
+google-generativeai>=0.5.2
