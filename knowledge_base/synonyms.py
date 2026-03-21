@@ -126,6 +126,42 @@ SYNONYMS = {
     "atta": "whole wheat flour",
 }
 
+import json
+import os
+
+CUSTOM_SYNONYMS_FILE = os.path.join(os.path.dirname(__file__), 'custom_synonyms.json')
+
+def load_custom_synonyms() -> dict[str, str]:
+    if os.path.exists(CUSTOM_SYNONYMS_FILE):
+        try:
+            with open(CUSTOM_SYNONYMS_FILE, 'r') as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+        except:
+            return {}
+    return {}
+
+CUSTOM_SYNONYMS: dict[str, str] = load_custom_synonyms()
+SYNONYMS.update(CUSTOM_SYNONYMS)
+
+def add_synonym(bad_text: str, good_text: str) -> tuple[bool, str]:
+    """Adds a custom synonym and saves it to custom_synonyms.json"""
+    bad_text = bad_text.lower().strip()
+    good_text = good_text.lower().strip()
+    
+    if not bad_text or not good_text:
+        return False, "Invalid input"
+        
+    CUSTOM_SYNONYMS[bad_text] = good_text
+    SYNONYMS[bad_text] = good_text
+    
+    try:
+        with open(CUSTOM_SYNONYMS_FILE, 'w') as f:
+            json.dump(CUSTOM_SYNONYMS, f, indent=4)
+        return True, f"Successfully mapped '{bad_text}' -> '{good_text}'"
+    except Exception as e:
+        return False, f"Failed to save mapping: {e}"
+
 def resolve_ingredient_name(name: str) -> str:
     """Normalize and resolve an ingredient name using INS maps and synonyms."""
     # Convert to lowercase and strip whitespace
