@@ -84,13 +84,13 @@ st.markdown("""
 def get_status_element(status: str) -> str:
     status_lower = status.lower()
     if 'permit' in status_lower:
-        return f'<span class="badge-permitted">✅ PERMITTED</span>'
+        return f'<div style="text-align: left;"><span style="font-size: 24px; color: #4CAF50;">✅</span><br/><span style="color: black; font-weight: 500;">Permitted</span></div>'
     elif 'restrict' in status_lower:
-        return f'<span class="badge-restricted">⚠️ RESTRICTED</span>'
+        return f'<div style="text-align: left;"><span style="font-size: 24px; color: #FF9800;">⚠️</span><br/><span style="color: black; font-weight: 500;">Restricted</span></div>'
     elif 'prohibit' in status_lower or 'ban' in status_lower:
-        return f'<span class="badge-prohibited">❌ PROHIBITED</span>'
+        return f'<div style="text-align: left;"><span style="font-size: 24px; color: #F44336;">❌</span><br/><span style="color: black; font-weight: 500;">Prohibited</span></div>'
     else:
-        return f'<span class="badge-unknown">❓ UNKNOWN</span>'
+        return f'<div style="text-align: left;"><span style="font-size: 24px; color: #9E9E9E;">❓</span><br/><span style="color: black; font-weight: 500;">Unknown</span></div>'
 
 def main():
     # Sidebar
@@ -181,54 +181,111 @@ def main():
                 </div>
                 """, unsafe_allow_html=True)
                 
-                # Raw Text Viewer
-                with st.expander("📝 Extracted OCR Text", expanded=False):
+                # Raw Text Viewer & Corrections
+                with st.expander("📝 Extracted OCR Text & Corrections", expanded=False):
                     st.write(res.get("raw_text", ""))
+                    st.markdown("---")
+                    st.write("##### ✍️ Suggest Correction")
+                    st.caption("If the OCR misread an ingredient, teach the system the correct mapping.")
                     
+                    with st.form("correction_form"):
+                        col_a, col_b = st.columns(2)
+                        with col_a:
+                            bad_text = st.text_input("Incorrect OCR String (e.g. 'sugr')")
+                        with col_b:
+                            good_text = st.text_input("Correct Ingredient (e.g. 'sugar')")
+                        
+                        submitted = st.form_submit_button("Submit Correction", type="primary")
+                        if submitted:
+                            if bad_text and good_text:
+                                from knowledge_base.synonyms import add_synonym
+                                success, msg = add_synonym(bad_text, good_text)
+                                if success:
+                                    st.success(msg)
+                                else:
+                                    st.error(msg)
+                            else:
+                                st.warning("Please provide both the incorrect and correct text.")
+                                
+                # FOPL Analysis Display
+                if "fopl" in res and "error" not in res.get("fopl", {}):
+                    fopl = res["fopl"]
+                    st.write("#### ⚠️ Front-of-Pack Labeling (HFSS)")
+                    if fopl.get("is_hfss"):
+                        st.warning("⚠️ This product is classified as HFSS (High in Fat, Salt, or Sugar).")
+                        
+                        f1, f2, f3 = st.columns(3)
+                        if fopl.get("high_sugar"):
+                            f1.error(f"High Sugar ({fopl.get('sugar_value', 'Unknown')})")
+                        else:
+                            f1.success(f"Normal Sugar ({fopl.get('sugar_value', 'Unknown')})")
+                            
+                        if fopl.get("high_salt"):
+                            f2.error(f"High Salt ({fopl.get('sodium_value', 'Unknown')})")
+                        else:
+                            f2.success(f"Normal Salt ({fopl.get('sodium_value', 'Unknown')})")
+                            
+                        if fopl.get("high_fat"):
+                            f3.error(f"High Saturated Fat ({fopl.get('fat_value', 'Unknown')})")
+                        else:
+                            f3.success(f"Normal Fat ({fopl.get('fat_value', 'Unknown')})")
+                            
+                        st.info(f"**Reasoning:** {fopl.get('explanation', '')}")
+                    else:
+                        st.success("✅ This product does not trigger HFSS warnings.")
+                        st.info(f"**Reasoning:** {fopl.get('explanation', '')}")
+                        
                 st.write("#### Detailed Ingredient Analysis")
                 
-                # Single Table Result format
-                if res.get("ingredients"):
+                # Single Row Mockup Design
+                if res.get("ingredients") and len(res["ingredients"]) > 0:
                     ing_data = res["ingredients"][0]
+                    # Simulate the PDF icon wrapper in the reason if a citation exists
+                    reason_text = ing_data.get('reason', 'None')
+                    if "(Source" in reason_text or "Compendium" in reason_text:
+                        reason_text = reason_text.replace("(Source:", "<br/><br/><span style='background:#E0E0E0; padding:2px 8px; border-radius:12px; font-size:12px;'>📄 ").replace(")", "</span>")
+                    elif "Chapter" in reason_text or "Policy" in reason_text:
+                        # Just a generic fallback injection for the PDF look
+                        reason_text = reason_text + "<br/><br/><span style='background:#E0E0E0; padding:2px 8px; border-radius:12px; font-size:12px;'>📄 FSSAI Policy Document</span>"
+
                     st.markdown(f"""
                     <style>
-                        .compliance-table {{
+                        .mockup-table {{
                             width: 100%;
                             border-collapse: collapse;
                             margin: 20px 0;
                             font-size: 0.95em;
-                            color: #FAFAFA;
-                            background: rgba(30, 30, 35, 0.6);
-                            border-radius: 8px;
-                            overflow: hidden;
+                            color: #000000;
+                            background: #FFFFFF;
                         }}
-                        .compliance-table th, .compliance-table td {{
-                            border: 1px solid rgba(255,255,255,0.1);
+                        .mockup-table th, .mockup-table td {{
+                            border: 1px solid #000000;
                             padding: 16px;
                             text-align: left;
                             vertical-align: top;
                         }}
-                        .compliance-table th {{
-                            background-color: rgba(255, 255, 255, 0.1);
+                        .mockup-table th {{
+                            background-color: #FFFFFF;
                             font-weight: bold;
-                            color: #FFFFFF;
+                            text-align: center;
+                            font-size: 1.05em;
                         }}
                     </style>
-                    <table class="compliance-table">
+                    <table class="mockup-table">
                         <thead>
                             <tr>
                                 <th>Ingredient</th>
                                 <th>Status</th>
-                                <th>Prohibited Ingredient</th>
+                                <th>Prohibited<br/>Ingredient</th>
                                 <th>Reason</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td style="width: 35%; line-height: 1.5;">{ing_data['ingredient']}</td>
-                                <td style="width: 15%;">{get_status_element(ing_data['status'])}</td>
+                                <td style="width: 35%; line-height: 1.5;">{ing_data.get('ingredient', 'Unknown')}</td>
+                                <td style="width: 15%;">{get_status_element(ing_data.get('status', 'UNKNOWN'))}</td>
                                 <td style="width: 20%;">{ing_data.get('prohibited_ingredient', 'None')}</td>
-                                <td style="width: 30%; line-height: 1.5;">{ing_data['reason']}</td>
+                                <td style="width: 30%; line-height: 1.5;">{reason_text}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -237,11 +294,12 @@ def main():
                 # Metrics Box
                 st.write("---")
                 metrics = res.get("metrics", {})
-                cols = st.columns(4)
-                cols[0].metric("OCR Latency", f"{metrics.get('t_ocr', 0)}s")
-                cols[1].metric("Norm Latency", f"{metrics.get('t_norm', 0)}s")
-                cols[2].metric("RAG+LLM", f"{metrics.get('t_rag_llm', 0)}s")
-                cols[3].metric("Total Time", f"{metrics.get('t_total', 0)}s")
+                cols = st.columns(5)
+                cols[0].metric("API Hits", f"{metrics.get('api_calls', 0)}")
+                cols[1].metric("OCR Latency", f"{metrics.get('t_ocr', 0)}s")
+                cols[2].metric("VLM/Norm Latency", f"{metrics.get('t_norm', 0)}s")
+                cols[3].metric("RAG+LLM", f"{metrics.get('t_rag_llm', 0)}s")
+                cols[4].metric("Total Time", f"{metrics.get('t_total', 0)}s")
 
         else:
             # Placeholder waiting state
