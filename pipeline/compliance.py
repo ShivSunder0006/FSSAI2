@@ -50,8 +50,8 @@ Rules for determination:
 1. Scan the ingredients list against the retrieved context to identify ANY prohibited, banned, or heavily restricted substances.
 2. If ANY ingredient is explicitly prohibited, forbidden, or banned, the overall status is "PROHIBITED". Set 'prohibited_ingredient' to that specific ingredient.
 3. If ANY ingredient has specific usage conditions or limits that are violated, or restricted to other foods, the status is "RESTRICTED".
-4. If ALL ingredients are permitted or generally recognized as safe, the status is "PERMITTED".
-5. If the provided context DOES NOT contain enough information to make a ruling, status MUST BE "UNKNOWN". Do not hallucinate external knowledge.
+4. If ALL ingredients are permitted, generally recognized as safe, or are standard food additives (even if not explicitly detailed in the excerpt), the status is "PERMITTED".
+5. If the provided context DOES NOT contain enough information, you may use your general knowledge of standard food ingredients (like Sugar, Peanuts, Chocolate, or common INS additives) to determine if they are safe. Only use "UNKNOWN" if an ingredient is completely ambiguous or novel.
 
 Provide the final analysis as a JSON object matching the requested schema.
 Be extremely specific in the reason, and always cite the document and page in the reason text.
